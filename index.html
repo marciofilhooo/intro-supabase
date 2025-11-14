@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BJJ To-Do List</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <h1>🥋 Treinos & Metas</h1>
+  
+  <div class="input-group"> 
+    <input id="t" placeholder="Qual a missão de hoje?" autofocus>
+    <button id="add">OSS 👊</button>
+  </div>
+
+  <ul id="list">
+    <li style="justify-content: center; border: none;">Suas terefas aqui</li>
+  </ul>
+
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  
+  <script>
+  
+    const SUPABASE_URL = "https://kgffqvqzfpinqtdhpjzc.supabase.co"; 
+    const SUPABASE_ANON_KEY = "sb_publishable_dfpggqRAQ9xoUMxumyhQyw_V1Tk9qst";
+  
+
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function carregar(){
+      const lista = document.getElementById('list');
+      
+      const { data, error } = await supabase
+        .from('todos')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Erro:', error);
+        lista.innerHTML = '<li style="color: var(--accent-color); border:none;">Erro ao carregar. Verifique o console.</li>';
+        return;
+      }
+
+      lista.innerHTML = (data || [])
+        .map(i => {
+           
+            const cssClass = i.is_complete ? 'completed' : 'pending';
+            const statusText = i.is_complete ? 'Finalizada 🥋' : 'Na Guarda ⏳';
+            
+            return `
+            <li class="${cssClass}">
+                <span>${i.title}</span>
+                <span class="status">${statusText}</span>
+            </li>`
+        }).join('');
+    }
+
+    async function adicionar(){
+      const input = document.getElementById('t');
+      const title = input.value.trim();
+      
+      if(!title) return alert("Ajuste a posição! O campo não pode estar vazio.");
+
+      const btn = document.getElementById('add');
+      btn.innerText = "Gravando...";
+      btn.disabled = true;
+
+      const { error } = await supabase
+        .from('todos')
+        .insert({ title });
+
+      if (error) {
+        console.error(error);
+        alert("Falta de pegada! Erro ao salvar no banco.");
+      } else {
+        input.value = '';
+        carregar();
+      }
+      
+      btn.innerText = "OSS 👊";
+      btn.disabled = false;
+    }
+
+    document.getElementById('add').onclick = adicionar;
+    document.getElementById('t').addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') adicionar();
+    });
+
+    carregar();
+  </script>
+</body>
+</html>
